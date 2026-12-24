@@ -288,6 +288,17 @@ impl PartitionConfig {
         Ok(self)
     }
 
+    /// Returns the processor features that the partition exposes.
+    pub fn processor_features(&self) -> Result<ProcessorFeatures> {
+        let banks = self
+            .partition
+            .get_property(partition_prop::ProcessorFeaturesBanks)?;
+        Ok(ProcessorFeatures {
+            bank0: abi::WHV_PROCESSOR_FEATURES(banks.Banks[0]),
+            bank1: abi::WHV_PROCESSOR_FEATURES1(banks.Banks[1]),
+        })
+    }
+
     pub fn create(self) -> Result<Partition> {
         unsafe {
             check_hresult(api::WHvSetupPartition(self.partition.handle))?;

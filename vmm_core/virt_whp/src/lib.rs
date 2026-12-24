@@ -1530,6 +1530,18 @@ impl VtlPartition {
                         return Err(err).for_op("enable nested virtualization");
                     }
                 }
+
+                // WHP exposes invariant TSC but not the synthetic MSR that a
+                // nested Hyper-V uses to control it, so the nested hypervisor
+                // faults early in boot. Hide the feature.
+                // See https://github.com/microsoft/openvmm/issues/5162.
+                let mut features = whp_config
+                    .processor_features()
+                    .for_op("query processor features")?;
+                features.bank1 &= !whp::abi::WHV_PROCESSOR_FEATURES1::TscInvariantSupport;
+                whp_config
+                    .set_property(whp::PartitionProperty::ProcessorFeatures(features))
+                    .for_op("hide invariant TSC")?;
             }
 
             let apic_mode = if !user_mode_apic {
