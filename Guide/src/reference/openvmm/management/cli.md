@@ -607,6 +607,23 @@ descriptor-ring size.
 BAR.
 The `mem:<len>` value sets the emulated HDM size and allocates backing memory.
 
+**PCIe test endpoint** (comma-separated option): `--pcie-test`
+
+```sh
+--pcie-test intercepted:4M,pcie_port=rp0
+--pcie-test mapped:4M,pcie_port=rp0
+```
+
+`--pcie-test` creates an endpoint for testing how guest software, such as a
+nested hypervisor, maps device memory and DMA. BAR0 has control registers and a
+one-qword DMA engine. BAR2 is a payload of the given length:
+
+- `intercepted` exits to OpenVMM on every access, so the device can count them.
+- `mapped` maps memory directly into the guest, so the processor can cache
+  translations as it does for a physical device.
+
+The registers are documented in the `pcie_test_device` crate.
+
 **NICs** (colon-prefixed): `--net`, `--virtio-net`, `--mana`
 
 ```sh

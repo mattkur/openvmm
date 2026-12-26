@@ -62,6 +62,7 @@ vmgs_broker.workspace = true
 
 # PCI devices
 cxl.workspace = true
+pcie_test_device.workspace = true
 gdma.workspace = true
 nvme.workspace = true
 nvme_test.workspace = true

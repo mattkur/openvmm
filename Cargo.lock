@@ -6347,6 +6347,7 @@ dependencies = [
  "pal_tracer",
  "parking_lot",
  "pcie_remote_resources",
+ "pcie_test_device",
  "prost",
  "rustyline",
  "sandbox",
@@ -6535,6 +6536,7 @@ dependencies = [
  "nvme",
  "nvme_test",
  "openvmm_core",
+ "pcie_test_device",
  "rusqlite",
  "scsidisk",
  "serial_16550",
@@ -6936,6 +6938,23 @@ dependencies = [
  "guid",
  "mesh",
  "vm_resource",
+]
+
+[[package]]
+name = "pcie_test_device"
+version = "0.0.0"
+dependencies = [
+ "chipset_device",
+ "guestmem",
+ "inspect",
+ "mesh",
+ "pci_core",
+ "pci_resources",
+ "sparse_mmap",
+ "test_with_tracing",
+ "thiserror 2.0.16",
+ "vm_resource",
+ "vmcore",
 ]
 
 [[package]]

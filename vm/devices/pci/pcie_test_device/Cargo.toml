@@ -1,0 +1,25 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
+
+[package]
+name = "pcie_test_device"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chipset_device.workspace = true
+guestmem.workspace = true
+inspect.workspace = true
+mesh.workspace = true
+pci_core.workspace = true
+pci_resources.workspace = true
+sparse_mmap.workspace = true
+thiserror.workspace = true
+vm_resource.workspace = true
+vmcore.workspace = true
+
+[dev-dependencies]
+test_with_tracing.workspace = true
+
+[lints]
+workspace = true

@@ -581,6 +581,13 @@ Examples:
     #[clap(long = "cxl-test", value_name = "mem:<len>,pcie_port=<name>")]
     pub cxl_test: Vec<CxlTestDeviceCli>,
 
+    /// attach a PCIe MMIO and DMA test endpoint on a PCIe root port
+    #[clap(
+        long = "pcie-test",
+        value_name = "intercepted:<len>|mapped:<len>,pcie_port=<name>"
+    )]
+    pub pcie_test: Vec<PcieTestDeviceCli>,
+
     /// attach a disk via a virtio-blk controller
     #[clap(long_help = r#"
 e.g: --virtio-blk memdiff:file:/path/to/disk.vhd
@@ -2897,6 +2904,44 @@ impl FromStr for OpenhclControllerType {
             "scsi" => OpenhclControllerType::Scsi,
             "nvme" => OpenhclControllerType::Nvme,
             other => anyhow::bail!("unknown controller type: '{other}'"),
+        })
+    }
+}
+
+/// CLI arguments for the PCIe MMIO and DMA test endpoint.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PcieTestDeviceCli {
+    /// Payload BAR length.
+    pub payload_len: u64,
+    /// Payload BAR backing.
+    pub backing: pcie_test_device::PayloadBacking,
+    /// PCIe root port name where the device is attached.
+    pub pcie_port: String,
+}
+
+impl FromStr for PcieTestDeviceCli {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> anyhow::Result<Self> {
+        let (payload, port) = s
+            .split_once(',')
+            .context("expected <backing>:<len>,pcie_port=<name>")?;
+        let (backing, len) = payload
+            .split_once(':')
+            .context("expected <backing>:<len>")?;
+        let backing = match backing {
+            "intercepted" => pcie_test_device::PayloadBacking::Intercepted,
+            "mapped" => pcie_test_device::PayloadBacking::Mapped,
+            _ => anyhow::bail!("unknown payload backing '{backing}'"),
+        };
+        let pcie_port = port
+            .strip_prefix("pcie_port=")
+            .filter(|port| !port.is_empty())
+            .context("`pcie_port=<name>` is required for `--pcie-test`")?;
+        Ok(Self {
+            payload_len: parse_memory(len).context("failed to parse payload length")?,
+            backing,
+            pcie_port: pcie_port.to_owned(),
         })
     }
 }
@@ -5414,6 +5459,28 @@ mod tests {
         assert!(CxlTestDeviceCli::from_str("file:disk.img,pcie_port=rp0").is_err());
         assert!(CxlTestDeviceCli::from_str("mem:1G").is_err());
         assert!(CxlTestDeviceCli::from_str("mem:1G,pcie_port=").is_err());
+    }
+
+    #[test]
+    fn test_pcie_test_device_cli_parse_valid() {
+        assert_eq!(
+            PcieTestDeviceCli::from_str("mapped:4M,pcie_port=rp0").unwrap(),
+            PcieTestDeviceCli {
+                payload_len: 4 * 1024 * 1024,
+                backing: pcie_test_device::PayloadBacking::Mapped,
+                pcie_port: "rp0".to_owned(),
+            }
+        );
+        let cfg = PcieTestDeviceCli::from_str("intercepted:4K,pcie_port=rp0").unwrap();
+        assert_eq!(cfg.backing, pcie_test_device::PayloadBacking::Intercepted);
+    }
+
+    #[test]
+    fn test_pcie_test_device_cli_parse_invalid() {
+        assert!(PcieTestDeviceCli::from_str("mem:4M,pcie_port=rp0").is_err());
+        assert!(PcieTestDeviceCli::from_str("mapped:4M").is_err());
+        assert!(PcieTestDeviceCli::from_str("mapped:4M,pcie_port=").is_err());
+        assert!(PcieTestDeviceCli::from_str("mapped,pcie_port=rp0").is_err());
     }
 
     #[test]

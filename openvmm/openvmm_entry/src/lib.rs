@@ -1011,6 +1011,17 @@ async fn vm_config_from_command_line(
         });
     }
 
+    for pcie_test in &opt.pcie_test {
+        pcie_devices.push(PcieDeviceConfig {
+            port_name: pcie_test.pcie_port.clone(),
+            resource: pcie_test_device::PcieTestDeviceHandle {
+                payload_len: pcie_test.payload_len,
+                backing: pcie_test.backing,
+            }
+            .into_resource(),
+        });
+    }
+
     let arch = cfg_select! {
         guest_arch = "x86_64" => MachineArch::X86_64,
         guest_arch = "aarch64" => MachineArch::Aarch64,
